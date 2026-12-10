@@ -351,9 +351,7 @@ package from tarball...** installs it.
   definitions; code in `Assembly-CSharp` gets it automatically. The analyzer DLL sits next to it, so the
   [analyzer rules](#analyzer-features) run for every assembly that references the library. Its source and a project to
   rebuild it are in `Runtime/Analyzers~`.
-- **`Editor/`**: the [Inspector window](#inspector-window) (`BetterInjectionSystem.Editor`), with the test data its
-  **Test data** menu builds in `Editor/TestSetup` (`BetterInjectionSystem.TestSetup`, Editor only and not
-  referenced by your assemblies).
+- **`Editor/`**: the [Inspector window](#inspector-window) (`BetterInjectionSystem.Editor`).
 - **Samples**: every [sample](#samples) is listed on the package's **Samples** tab in the Package Manager, named
   and described as in the list below, with its own **Import** button. Importing copies it to
   `Assets/Samples/Better Injection System/<version>/<NN Name>`. Each sample compiles into its own assembly definition
@@ -365,7 +363,7 @@ package from tarball...** installs it.
   `README.md` and `Documentation~/` (this README, the
   [analyzer README](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Analyzers) and the [explainers](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Documentation)) are in
   the package for offline reading, with their relative links turned into links to GitHub (the explainers keep their
-  links to each other). The [license](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.0/LICENSE.md) is shipped as `LICENSE.md`, and the **Licenses** link opens it on
+  links to each other). The [license](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.1/LICENSE.md) is shipped as `LICENSE.md`, and the **Licenses** link opens it on
   GitHub.
 
 Every file and folder gets a `.meta` file with a GUID derived from its path. Unity can't create `.meta` files in a
@@ -398,9 +396,9 @@ It has three tabs:
   migrate the type away from it.
 
 With **Auto refresh** on (the default) the window takes a new snapshot when something changed, checked every half
-second; with it off, the toolbar says when the snapshot is out of date and **Refresh** takes a new one. **Test data**
-builds a layer structure with maps and injected objects to try the window with. The window uses UI Toolkit controls
-available since Unity 6.0. Its look is set by style sheets in `Editor/UIToolkit/StyleSheets`: `bis-variables.uss` holds
+second; with it off, the toolbar says when the snapshot is out of date and **Refresh** takes a new one.
+
+The window uses UI Toolkit controls available since Unity 6.0. Its look is set by style sheets in `Editor/UIToolkit/StyleSheets`: `bis-variables.uss` holds
 the colors and sizes worth tweaking, `bis-components.uss` the shared elements and each tab has its own sheet.
 
 The container only records what snapshots need beyond its normal state (a change counter, and the layers each type was
@@ -452,4 +450,4 @@ its own in an empty scene.
 
 ## License
 
-BetterInjectionSystem is released under the [MIT License](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.0/LICENSE.md).
+BetterInjectionSystem is released under the [MIT License](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.1/LICENSE.md).
