@@ -19,7 +19,10 @@ var profileMap = Injector.RegisterMap<ProfileMap>(root);
    before `DeferInjection` returns. Otherwise the injection is pending, and nothing is set on the target.
 2. **Pending.** Every map registered on the layer or one of its parents, and registering a
    [fallback resolver](https://github.com/nolimet/Better-Injection-System-UPM/wiki/08-Fallback-Resolver), checks the pending injection again. The registration that makes
-   every field resolvable injects the target.
+   every field resolvable injects the target. A fallback resolver with
+   [legacy inject attributes](https://github.com/nolimet/Better-Injection-System-UPM/wiki/08-Fallback-Resolver#legacy-inject-attributes) adds the fields marked with them while
+   it is registered; unregistering it removes them again, which can complete the injection, or fail it when no field
+   is left.
 3. **Completed.** `callback` runs after that registration has finished, outside the container lock, on the thread that
    registered. It may register maps, inject or dispose handles itself. From now on the handle behaves like one from
    `Inject`.

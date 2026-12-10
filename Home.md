@@ -189,6 +189,7 @@ public class LegacyBridge : IFallbackResolver
     public bool CanResolve(Type type) => OldLocator.Has(type);
     public object Resolve(Type type) => OldLocator.Get(type);
     public void Release(Type type, object instance) { }       // the injector no longer uses the instance
+    public IReadOnlyList<Type> LegacyInjectAttributes { get; } = new[] { typeof(OldSystem.InjectAttribute) };
 }
 
 using var fallback = Injector.RegisterFallbackResolver(new LegacyBridge());
@@ -224,12 +225,25 @@ using var fallback = Injector.RegisterFallbackResolver(new LegacyBridge());
   Registering the fallback resolver completes the pending injections that only waited for those types, and invokes their
   callbacks before `RegisterFallbackResolver` returns (or after the map registration it was called from).
 - **Cycle check.** Types resolved through the fallback resolver are not followed by the cycle check.
+- **Legacy inject attributes.** While the fallback resolver is registered, fields marked with one of its
+  `LegacyInjectAttributes` (the old system's own inject attribute) are injected as if they were marked `[Inject]`:
+  bindings first, then the fallback resolver, all or nothing with the other fields, followed by the cycle check. Only
+  fields count, the attribute's own settings are ignored. The list is read once by `RegisterFallbackResolver` (return
+  an empty list when there are none), which throws an `ArgumentException` when it is `null` or contains `null` or a
+  non-attribute type. A warning is logged the first time each field is injected because of one. Once the fallback
+  resolver is unregistered they no longer count: a target with only such fields throws an
+  `InvalidInjectionTargetException`, fields already injected from a binding keep their value, and pending deferred
+  injections stop waiting for them (completing, or failing when no field is left). The analyzer can't see which
+  fallback resolver is registered at runtime: list the same attributes in its `bis.legacy_inject_attributes` option
+  so it treats those fields like `[Inject]` fields (see [Legacy inject attributes](#legacy-inject-attributes)).
+  Without it they get the compiler's "never assigned" warning.
 - **Unregistering.** Disposing the handle, or `ClearRootLayer()`, releases everything resolved through the fallback
   resolver (calling `Release` for each instance), sets those fields to `null` and extinguishes their instance handles.
 - **Called under the container lock.** The fallback resolver's members must not call back into the injector.
   `ForceReleased` may be raised from any thread, also from within `Release`.
 - **Migrating.** The [Inspector window](#inspector-window)'s *Fallback resolver* tab lists every type that went through
-  the fallback resolver, the layers it was resolved on, what it supplied, and whether a layer binds the type yet.
+  the fallback resolver, the layers it was resolved on, what it supplied, and whether a layer binds the type yet, and
+  every field injected because of a legacy inject attribute.
 
 ### Handles and unwinding
 
@@ -301,6 +315,34 @@ doesn't cover or that is suppressed.
 
 The rules are configured like any other analyzer, e.g. `dotnet_diagnostic.BIS005.severity = warning` in `.editorconfig`.
 
+### Legacy inject attributes
+
+The analyzer only knows `[Inject]` until it is told which legacy inject attributes the
+[fallback resolver](#fallback-resolver) lists in `LegacyInjectAttributes`, since that is only known at runtime. List
+them in an `.editorconfig` (or a `.globalconfig`):
+
+```ini
+[*.cs]
+bis.legacy_inject_attributes = Zenject.InjectAttribute, OldSystem.InjectAttribute
+# Optional, off by default: also check these fields with BIS003 and BIS012
+bis.legacy_inject_attributes_apply_rules = true
+```
+
+- **Treated like `[Inject]` fields.** BISS001 and BISS002 suppress the compiler warnings on fields marked with a listed
+  attribute (or one derived from it, as at runtime), and BIS010/BIS011 count them as injected fields.
+- **Rules are opt-in.** BIS003 and BIS012 only check them with `bis.legacy_inject_attributes_apply_rules = true`, so
+  code still written for the old system keeps building mid-migration. Their messages name the attribute
+  (`'_score' is an [OldInject] field, make it readonly`).
+- **Full metadata names**, separated by commas or semicolons, nested types with `+` (`OldSystem.Container+InjectAttribute`).
+  A name the compilation can't find (a typo, an unreferenced or ambiguous type) is ignored without a warning.
+- **Keep it in sync by hand.** The analyzer can't compare the option with `LegacyInjectAttributes`; an attribute
+  listed only in the option silences the warnings on fields the injector never sets.
+- **Unity** doesn't read `.editorconfig`: put the options with `is_global = true` in `Assets/Default.globalconfig`,
+  or in a `.globalconfig` next to an assembly definition, which replaces `Default.globalconfig` for that assembly.
+  [Sample 17](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Sample-17-Fallback-Resolver) ships one.
+
+The [analyzer README](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Analyzers#legacy-inject-attributes) has the details.
+
 ## Unity
 
 ### Unity package
@@ -363,7 +405,7 @@ package from tarball...** installs it.
   `README.md` and `Documentation~/` (this README, the
   [analyzer README](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Analyzers) and the [explainers](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Documentation)) are in
   the package for offline reading, with their relative links turned into links to GitHub (the explainers keep their
-  links to each other). The [license](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.1/LICENSE.md) is shipped as `LICENSE.md`, and the **Licenses** link opens it on
+  links to each other). The [license](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.2/LICENSE.md) is shipped as `LICENSE.md`, and the **Licenses** link opens it on
   GitHub.
 
 Every file and folder gets a `.meta` file with a GUID derived from its path. Unity can't create `.meta` files in a
@@ -393,7 +435,8 @@ It has three tabs:
   type name in the window is a link that searches for it.
 - **Fallback resolver**: whether one is registered and its type, every type that went through it with the layers it
   was resolved on, the fields and handles it supplied, whether a layer binds the type yet, and what is left to do to
-  migrate the type away from it.
+  migrate the type away from it. It also lists its legacy inject attributes and every field injected because of one
+  (still to be marked `[Inject]`); the *Injections* tab flags those fields with the attribute.
 
 With **Auto refresh** on (the default) the window takes a new snapshot when something changed, checked every half
 second; with it off, the toolbar says when the snapshot is out of date and **Refresh** takes a new one.
@@ -446,8 +489,9 @@ its own in an empty scene.
 16. [**Deferred Injection**](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Sample-16-Deferred-Injection): an object injected
     once its map is registered later, a cancelled and a failed deferred injection.
 17. [**Fallback Resolver**](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Sample-17-Fallback-Resolver): an old service locator
-    plugged in as fallback resolver while migrating its services to maps.
+    plugged in as fallback resolver while migrating its services to maps, and a class still using the old inject
+    attribute.
 
 ## License
 
-BetterInjectionSystem is released under the [MIT License](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.1/LICENSE.md).
+BetterInjectionSystem is released under the [MIT License](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.2/LICENSE.md).
