@@ -65,6 +65,9 @@ public class SceneMap : MonoBehaviour, IInjectionMap
 Objects in the scene find their layer by name (`InjectionLayerManager.GetLayer("Scene")`) and inject from it. Layer
 names are unique, so two scenes loaded additively need different names.
 
+A component can only be registered once at a time: registering `this` again before its handle is disposed throws a
+`MapAlreadyRegisteredException`. Pair the calls, `Awake` with `OnDestroy` as above, or `OnEnable` with `OnDisable`.
+
 ## Injecting components
 
 ```csharp
@@ -100,12 +103,16 @@ start with old maps.
   - **Injections**: every injected object and, per field, the binding, map and layer that supplied it, the layer it
     was requested from, and the instance (the same instance has the same `#number` everywhere).
   - **Fallback resolver**: what went through the [fallback resolver](https://github.com/nolimet/Better-Injection-System-UPM/wiki/08-Fallback-Resolver) and what is left to
-    migrate.
+    migrate. The fallback resolver's console warning links here: clicking the menu path in it opens this tab.
 
   Snapshots hold injected objects weakly and never create the root layer, an instance or a handle. They also never
   call the fallback resolver, so opening the window can't change what your code sees. What the container records for
   them is compiled in only in the editor, development builds, debug builds or with `BIS_DIAGNOSTICS` defined, so a
   release player pays nothing for the window. See the [main README](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Home#inspector-window) for the details.
 - The samples can be imported from the Package Manager, one by one.
+- For AI coding agents the package ships [`AGENTS.md`](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.3/AGENTS.md) at its root and agent skills
+  in `Skills~/`. Agents don't look inside packages for skills: **Window > Better Injection System > Install Agent
+  Skills** copies them into the project's `.claude/skills/` or `.agents/skills/`. Install them again after updating the
+  package. See the [main README](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Home#agent-instructions-and-skills).
 
 Next: [Common mistakes](https://github.com/nolimet/Better-Injection-System-UPM/wiki/10-Common-Mistakes).

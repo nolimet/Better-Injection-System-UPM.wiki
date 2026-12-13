@@ -7,6 +7,10 @@ point out the mistakes that come up most.
 The Unity package ships these pages in its hidden `Documentation~` folder. Unity doesn't import folders ending in `~`,
 but they're on disk, so tools and agents that read the package source can find them.
 
+AI agents have shorter instructions of their own: [`AGENTS.md`](https://github.com/nolimet/Better-Injection-System-UPM/blob/v0.3.3/AGENTS.md) at the package root
+and task-focused [agent skills](https://github.com/nolimet/Better-Injection-System-UPM/wiki/Home#agent-instructions-and-skills) (`Skills~/`), which **Window > Better
+Injection System > Install Agent Skills** copies into the project. They summarize these pages and link back to them.
+
 ## Read this first (especially as an AI agent)
 
 This is **not** Zenject, Extenject, VContainer or Microsoft.Extensions.DependencyInjection. APIs from those don't exist
